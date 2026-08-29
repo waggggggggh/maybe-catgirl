@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minecraft Web · 我的世界网页版</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #000; }
+  body { font-family: "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif; color: #fff; user-select: none; -webkit-user-select: none; }
+  .hidden { display: none !important; }
+  canvas#game { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+
+  /* ---------- HUD ---------- */
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+  #crosshair { position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; transform: translate(-50%, -50%); mix-blend-mode: difference; }
+  #crosshair::before, #crosshair::after { content: ""; position: absolute; background: #fff; }
+  #crosshair::before { left: 9px; top: 0; width: 2px; height: 20px; }
+  #crosshair::after { left: 0; top: 9px; width: 20px; height: 2px; }
+
+  #hotbar { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); display: flex; gap: 2px; }
+  .slot { width: 56px; height: 56px; border: 2px solid rgba(255,255,255,0.35); background: rgba(10,10,10,0.45); position: relative; border-radius: 3px; }
+  .slot.sel { border-color: #fff; background: rgba(40,40,40,0.6); transform: translateY(-3px); box-shadow: 0 0 12px rgba(255,255,255,0.25); }
+  .slot-icon { position: absolute; inset: 6px; }
+  .slot-icon canvas { width: 100%; height: 100%; image-rendering: pixelated; }
+  .slot-num { position: absolute; top: 1px; left: 3px; font-size: 11px; color: #ccc; text-shadow: 1px 1px 0 #000; }
+  .slot-name { position: absolute; bottom: 48px; left: 50%; transform: translateX(-50%); white-space: nowrap; background: rgba(0,0,0,0.75); padding: 2px 8px; border-radius: 4px; font-size: 12px; opacity: 0; transition: opacity .15s; }
+  .slot:hover .slot-name { opacity: 1; }
+
+  #clock { position: absolute; top: 12px; left: 14px; font-size: 15px; text-shadow: 1px 1px 2px #000; background: rgba(0,0,0,0.3); padding: 3px 10px; border-radius: 4px; }
+  #hearts { position: absolute; top: 44px; left: 14px; font-size: 17px; letter-spacing: 1px; color: #e33; text-shadow: 1px 1px 2px #000; }
+  #hearts .armor { color: #9cf; font-size: 15px; }
+  #sleep-fade { position: fixed; inset: 0; z-index: 66; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.8s; }
+  #sleep-fade.show { opacity: 0.9; }
+  #dmg-flash { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(255,0,0,0) 40%, rgba(200,20,20,0.9) 100%); opacity: 0; transition: opacity .1s; z-index: 15; }
+  #toast { position: absolute; bottom: 92px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.78); padding: 8px 18px; border-radius: 6px; font-size: 14px; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  #toast.show { opacity: 1; }
+  #debug { position: absolute; top: 76px; left: 14px; white-space: pre; font-family: Consolas, Menlo, monospace; font-size: 12px; line-height: 1.5; background: rgba(0,0,0,0.55); padding: 8px 12px; border-radius: 4px; }
+
+  .slot-count { position: absolute; right: 3px; bottom: 2px; font-size: 13px; color: #fff; text-shadow: 1px 1px 0 #000; }
+
+  /* ---------- 方块选择 ---------- */
+  #palette { position: fixed; z-index: 40; left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(16,16,24,0.94); border: 2px solid #555; border-radius: 8px; padding: 14px; pointer-events: auto; box-shadow: 0 10px 40px rgba(0,0,0,0.6); }
+  #palette h3 { text-align: center; margin-bottom: 10px; font-size: 15px; color: #ffd; }
+  #palette-grid { display: grid; grid-template-columns: repeat(7, 64px); gap: 6px; max-height: 62vh; overflow-y: auto; }
+  .pal-item { width: 64px; height: 68px; border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; background: rgba(255,255,255,0.05); }
+  .pal-item:hover { background: rgba(255,255,255,0.18); border-color: #fff; }
+  .pal-item canvas { width: 38px; height: 38px; image-rendering: pixelated; }
+  .pal-item span { font-size: 10px; margin-top: 2px; color: #ddd; }
+
+  /* ---------- 面板通用 ---------- */
+  .panel { background: rgba(10,12,20,0.92); border: 2px solid #666; border-radius: 8px; padding: 22px 28px; box-shadow: 0 12px 50px rgba(0,0,0,0.7); }
+  .btn { display: inline-block; background: linear-gradient(#8d8d8d, #5f5f5f); border: 2px solid #1a1a1a; color: #fff; font-size: 15px; padding: 10px 22px; cursor: pointer; text-shadow: 1px 1px 0 rgba(0,0,0,0.6); box-shadow: inset 0 2px 0 rgba(255,255,255,0.35), inset 0 -3px 0 rgba(0,0,0,0.35); border-radius: 3px; }
+  .btn:hover { background: linear-gradient(#a8a8a8, #777); }
+  .btn.primary { background: linear-gradient(#5cb85c, #3e8e3e); }
+  .btn.primary:hover { background: linear-gradient(#6fc96f, #4c9e4c); }
+  input[type=text] { background: #111; border: 2px solid #555; color: #fff; padding: 9px 12px; font-size: 15px; border-radius: 3px; width: 180px; }
+
+  /* ---------- 背包界面 ---------- */
+  #inventory { position: fixed; z-index: 45; left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(30,30,38,0.95); border: 2px solid #666; border-radius: 8px; padding: 18px 22px; pointer-events: auto; box-shadow: 0 12px 50px rgba(0,0,0,0.7); }
+  #inventory h3 { font-size: 14px; color: #ffd; margin-bottom: 8px; }
+  #inv-body { display: flex; gap: 22px; align-items: flex-start; }
+  #inv-armor { display: flex; flex-direction: column; gap: 3px; background: rgba(0,0,0,0.3); border: 1px solid #555; border-radius: 4px; padding: 4px; }
+  #inv-craft { display: grid; grid-template-columns: repeat(3, 46px); gap: 3px; margin-bottom: 8px; }
+  #inv-craft.craft3 { grid-template-columns: repeat(3, 46px); }
+  #inv-result-box { display: flex; justify-content: center; }
+  #inv-arrow { text-align: center; font-size: 22px; color: #aaa; margin: 6px 0; }
+  #inv-main { display: grid; grid-template-columns: repeat(9, 46px); gap: 3px; }
+  #inv-hotbar { display: grid; grid-template-columns: repeat(9, 46px); gap: 3px; margin-top: 10px; }
+  .inv-slot { width: 46px; height: 46px; border: 2px solid #8b8b8b; background: rgba(0,0,0,0.35); position: relative; cursor: pointer; border-radius: 2px; }
+  .inv-slot:hover { border-color: #fff; background: rgba(255,255,255,0.15); }
+  .inv-slot.inv-result { border-color: #e8c86a; }
+  .inv-slot .slot-icon { position: absolute; inset: 4px; }
+  .inv-slot .slot-icon canvas { width: 100%; height: 100%; image-rendering: pixelated; }
+  #inv-cursor { position: fixed; z-index: 46; width: 46px; height: 46px; border: 2px solid #fff; background: rgba(0,0,0,0.35); pointer-events: none; display: none; }
+  #inv-cursor .slot-icon { position: absolute; inset: 4px; }
+  #inv-cursor .slot-icon canvas { width: 100%; height: 100%; image-rendering: pixelated; }
+  #inv-hint { margin-top: 10px; font-size: 11px; color: #aaa; }
+
+  /* ---------- 熔炉界面 ---------- */
+  #furnace { position: fixed; z-index: 45; left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(30,30,38,0.95); border: 2px solid #666; border-radius: 8px; padding: 18px 24px; pointer-events: auto; box-shadow: 0 12px 50px rgba(0,0,0,0.7); }
+  #furnace h3 { font-size: 14px; color: #ffd; margin-bottom: 10px; }
+  #furnace-body { display: flex; gap: 26px; align-items: center; }
+  #furnace-slots { display: flex; flex-direction: column; gap: 6px; }
+  .furnace-row { display: flex; align-items: center; gap: 8px; }
+  .furnace-row .lab { font-size: 12px; color: #bbb; width: 36px; }
+  #furnace-fire { font-size: 18px; width: 28px; text-align: center; }
+  #furnace-progress { width: 130px; height: 14px; border: 2px solid #666; border-radius: 3px; overflow: hidden; background: #222; }
+  #furnace-progress-fill { height: 100%; width: 0%; background: linear-gradient(#ff9d3c, #e06a1c); transition: width .2s; }
+
+  /* ---------- 死亡界面 ---------- */
+  #death { position: fixed; inset: 0; z-index: 65; background: rgba(120,10,10,0.55); display: flex; align-items: center; justify-content: center; }
+  #death .panel { text-align: center; }
+  #death h1 { color: #ff6666; font-size: 40px; margin-bottom: 18px; text-shadow: 2px 2px 0 #500; }
+  #death .btn { display: block; width: 100%; margin-bottom: 10px; }
+
+  /* ---------- 触屏操作 ---------- */
+  #touch-ui { position: fixed; inset: 0; z-index: 20; pointer-events: none; display: none; }
+  body.touch #touch-ui { display: block; }
+  #joy { position: absolute; left: 28px; bottom: 32px; width: 116px; height: 116px; border-radius: 50%; background: rgba(255,255,255,0.12); border: 2px solid rgba(255,255,255,0.35); pointer-events: auto; touch-action: none; }
+  #joy-knob { position: absolute; left: 38px; top: 38px; width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,0.5); }
+  #touch-btns { position: absolute; right: 16px; bottom: 28px; display: grid; grid-template-columns: repeat(2, 58px); gap: 10px; pointer-events: auto; }
+  .tbtn { width: 58px; height: 58px; border-radius: 50%; background: rgba(255,255,255,0.18); border: 2px solid rgba(255,255,255,0.4); color: #fff; font-size: 17px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .tbtn.on { background: rgba(120,200,120,0.5); border-color: #fff; }
+  canvas#game { touch-action: none; }
+
+  /* ---------- 标题界面 ---------- */
+  #title { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(#4d8fd4 0%, #8ec0ef 55%, #b8d8f5 100%); overflow-y: auto; }
+  #title .logo { font-size: 68px; font-weight: 900; letter-spacing: 2px; color: #fdfdfd; text-shadow: 3px 3px 0 #6b6b6b, 5px 5px 0 #3a3a3a, 7px 7px 0 #1c1c1c, 0 0 24px rgba(255,255,255,0.5); margin-bottom: 2px; }
+  #title .subtitle { font-size: 19px; color: #fff; text-shadow: 1px 1px 3px rgba(0,0,0,0.6); margin-bottom: 26px; }
+  #title .seed-row { display: flex; gap: 10px; margin-bottom: 14px; align-items: center; }
+  #title .mode-row { display: flex; gap: 18px; margin-bottom: 26px; font-size: 15px; color: #fff; text-shadow: 1px 1px 2px rgba(0,0,0,0.6); }
+  #title .mode-row label { cursor: pointer; display: flex; align-items: center; gap: 5px; }
+  #title .panel { max-width: 560px; width: 92%; }
+  #title h3 { margin-bottom: 8px; color: #ffe066; font-size: 15px; }
+  #title .help { font-size: 13px; line-height: 1.8; color: #e0e0e0; }
+  #title .help b { color: #fff; }
+  #title .note { margin-top: 14px; font-size: 12px; color: #c8d8e8; text-align: center; }
+
+  /* ---------- 加载 ---------- */
+  #loading { position: fixed; inset: 0; z-index: 60; background: #0b0e14; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; }
+  .spinner { width: 54px; height: 54px; border: 5px solid rgba(255,255,255,0.15); border-top-color: #6fc96f; border-radius: 50%; animation: spin 0.9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #loading-text { font-size: 16px; color: #dde; }
+
+  /* ---------- 暂停 ---------- */
+  #pause { position: fixed; inset: 0; z-index: 55; background: rgba(0,0,0,0.55); display: flex; align-items: center; justify-content: center; }
+  #pause .panel { min-width: 340px; text-align: center; }
+  #pause h2 { margin-bottom: 6px; }
+  #pause-info { font-size: 13px; color: #aaa; margin-bottom: 18px; }
+  #pause .btn { display: block; width: 100%; margin-bottom: 10px; }
+  #pause-help { margin-top: 14px; text-align: left; font-size: 13px; line-height: 1.8; color: #ddd; }
+
+  /* ---------- 自检 ---------- */
+  #selftest { position: fixed; inset: 0; z-index: 70; background: #0d0f14; overflow: auto; padding: 24px; }
+  #selftest pre { font-family: Consolas, monospace; font-size: 13px; line-height: 1.6; color: #cfe; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="crosshair"></div>
+  <div id="clock"></div>
+  <div id="hearts" class="hidden"></div>
+  <div id="debug" class="hidden"></div>
+  <div id="hotbar"></div>
+  <div id="toast"></div>
+</div>
+<div id="dmg-flash"></div>
+<div id="sleep-fade"></div>
+
+<div id="touch-ui">
+  <div id="joy"><div id="joy-knob"></div></div>
+  <div id="touch-btns">
+    <button class="tbtn" id="t-jump">⤒</button>
+    <button class="tbtn" id="t-break">⛏</button>
+    <button class="tbtn" id="t-place">🧱</button>
+    <button class="tbtn" id="t-inv">🎒</button>
+    <button class="tbtn" id="t-pause">⏸</button>
+  </div>
+</div>
+
+<div id="palette" class="hidden">
+  <h3>方块选择（B 打开 / 关闭）</h3>
+  <div id="palette-grid"></div>
+</div>
+
+<div id="inventory" class="hidden">
+  <h3>背包（E 关闭 · 左键拿起/放下 · 右键放一个 · 点击结果合成）</h3>
+  <div id="inv-body">
+    <div id="inv-armor"></div>
+    <div>
+      <h3 id="inv-craft-title">合成</h3>
+      <div id="inv-craft"></div>
+      <div id="inv-arrow">⬇</div>
+      <div id="inv-result-box"></div>
+    </div>
+    <div>
+      <h3>物品栏</h3>
+      <div id="inv-main"></div>
+      <div id="inv-hotbar"></div>
+      <div id="inv-hint">快捷栏: 1-9 · 右键工作台可打开 3×3 合成</div>
+    </div>
+  </div>
+</div>
+<div id="inv-cursor" class="hidden"><div class="slot-icon"></div><span class="slot-count"></span></div>
+
+<div id="furnace" class="hidden">
+  <h3>熔炉（放入矿石/沙子/生猪排 + 燃料）</h3>
+  <div id="furnace-body">
+    <div id="furnace-slots">
+      <div class="furnace-row"><span class="lab">冶炼</span><div id="furnace-in-box"></div></div>
+      <div class="furnace-row"><span class="lab">燃料</span><div id="furnace-fuel-box"></div></div>
+      <div class="furnace-row"><span class="lab">产出</span><div id="furnace-out-box"></div></div>
+    </div>
+    <div>
+      <div id="furnace-fire"></div>
+      <div id="furnace-progress"><div id="furnace-progress-fill"></div></div>
+    </div>
+  </div>
+</div>
+
+<div id="death" class="hidden">
+  <div class="panel">
+    <h1>你死了！</h1>
+    <button class="btn primary" id="btn-respawn">↻ 重生</button>
+    <button class="btn" id="btn-quit-title">退出到标题</button>
+  </div>
+</div>
+
+<div id="title">
+  <div class="logo">MINECRAFT</div>
+  <div class="subtitle">我的世界 · 网页版 — 挖掘 · 建造 · 探索 · 生存</div>
+  <div class="seed-row">
+    <input type="text" id="seed-input" placeholder="种子（留空随机）" spellcheck="false">
+    <button class="btn" id="btn-random">🎲 随机</button>
+    <button class="btn primary" id="btn-start">▶ 开始游戏</button>
+  </div>
+  <div class="mode-row">
+    <label><input type="radio" name="mode" id="mode-survival" checked> ⚔️ 生存模式（生命·背包·合成·怪物）</label>
+    <label><input type="radio" name="mode" id="mode-creative"> 🧱 创造模式（飞行·无限方块）</label>
+  </div>
+  <div class="panel">
+    <h3>操作说明</h3>
+    <div class="help">
+      <b>W A S D</b> 移动 &nbsp;·&nbsp; <b>空格</b> 跳跃（创造模式连按两次飞行）&nbsp;·&nbsp; <b>Shift</b> 潜行<br>
+      <b>Ctrl</b> 疾跑 &nbsp;·&nbsp; <b>鼠标</b> 视角 &nbsp;·&nbsp; <b>左键</b> 攻击/挖掘（按住）&nbsp;·&nbsp; <b>右键</b> 放置/使用<br>
+      <b>1-9 / 滚轮</b> 快捷栏 &nbsp;·&nbsp; <b>E</b> 背包与合成 &nbsp;·&nbsp; <b>B</b> 方块列表（创造）<br>
+      <b>F3</b> 调试信息 &nbsp;·&nbsp; <b>F2</b> 截图 &nbsp;·&nbsp; <b>M</b> 音乐开关 &nbsp;·&nbsp; <b>Esc</b> 暂停
+    </div>
+    <div class="note">生存模式：砍树 → 合成木板/工作台/工具 → 挖矿 → 夜间小心僵尸与苦力怕！</div>
+  </div>
+</div>
+
+<div id="loading" class="hidden">
+  <div class="spinner"></div>
+  <div id="loading-text">正在生成地形…</div>
+</div>
+
+<div id="pause" class="hidden">
+  <div class="panel">
+    <h2>游戏暂停</h2>
+    <div id="pause-info"></div>
+    <button class="btn primary" id="btn-resume">▶ 继续游戏</button>
+    <button class="btn" id="btn-save">💾 保存世界</button>
+    <button class="btn" id="btn-newworld">🌍 生成新世界</button>
+    <button class="btn" id="btn-fullscreen">⛶ 全屏切换</button>
+    <button class="btn" id="btn-help">❓ 操作说明</button>
+    <div id="pause-help" class="hidden">
+      <b>W A S D</b> 移动 · <b>空格</b> 跳跃 · <b>Shift</b> 潜行 · <b>Ctrl</b> 疾跑<br>
+      <b>左键</b> 攻击/挖掘 · <b>右键</b> 放置/使用/吃 · <b>1-9/滚轮</b> 快捷栏<br>
+      <b>E</b> 背包合成 · <b>B</b> 方块列表 · <b>F3</b> 调试 · <b>F2</b> 截图 · <b>M</b> 音乐
+    </div>
+  </div>
+</div>
+
+<div id="selftest" class="hidden"><pre id="selftest-pre"></pre></div>
+
+<script>
+/*MC_BUNDLE*/
+</script>
+</body>
+</html>
