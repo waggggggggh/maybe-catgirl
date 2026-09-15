@@ -1,4 +1,4 @@
-﻿---
+---
 name: project-trash
 description: 🔴【最高优先级】project路径下禁止直接删除文件，须移至G盘垃圾箱并登记到垃圾清单
 metadata:
@@ -42,6 +42,17 @@ mv "<原文件路径>" "/g/垃圾箱/<文件名>"
 ## 例外情况
 - **context/ 对话记录**：由 Stop hook 自动管理，不适用本规则
 - **临时文件**（如 Temp 目录下的脚本）：可直接删除，无需登记
+
+## 搬动 / 改名后的引用检查（⚡2026-09-14 新增）
+
+文件**移动或改名**（不只是删除）之后，必须跑一遍引用检查，确认没有留下指不到文件的路径：
+
+```bash
+chcp 65001
+python "<memory-root>/scripts/check_references.py" --report
+```
+
+断链必须清零才算完成。详见 `rule_reference_check.md`。
 
 ## 垃圾清单
 `<trash-root>\垃圾清单.md`
