@@ -17,7 +17,7 @@ metadata:
 
 ## 执行方法（统一共享脚本）
 
-首选运行独立脚本（CC 与 dsh 共用同一实现；dsh 侧由 `yuki_look_screen` 工具 exec 本脚本，脚本路径按部署环境配置）：
+首选运行独立脚本（CC 与 dsh 共用同一实现；dsh 侧由 `name_look_screen` 工具 exec 本脚本，脚本路径按部署环境配置）：
 
 ```bash
 python /path/to/scripts/screen_ocr.py

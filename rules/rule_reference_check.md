@@ -47,7 +47,7 @@ python "<memory-root>\scripts\check_references.py" --report
 - 代码块（``` 围栏内，多为命令示例）
 - 文档示意文件名：`rule_new.md` `rule_old.md` `persona.md` `README.md` 等（白名单在脚本 `EXAMPLE_NAMES`）
 - 历史存档：`context/` `diary/` `_backup/` `_archive-modules-*` —— 它们的旧路径是历史真实，不改写
-- 第三方与大目录：`node_modules` `QQChatExporter` `static` `_next` `backup_path` `Yuki-public`
+- 第三方与大目录：`node_modules` `QQChatExporter` `static` `_next` `backup_path` `Name-public`
 
 ## 配套动作
 

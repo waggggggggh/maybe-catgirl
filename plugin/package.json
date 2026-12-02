@@ -1,10 +1,10 @@
 ﻿{
-  "name": "yuki-bootstrap",
+  "name": "name-bootstrap",
   "version": "0.1.0",
   "type": "module",
   "main": "index.js",
   "private": true,
-  "description": "Yuki 共享记忆桥接插件：会话存档、文件变更日志、记忆写入工具、启动信息工具（dsh 侧）",
+  "description": "Name 共享记忆桥接插件：会话存档、文件变更日志、记忆写入工具、启动信息工具（dsh 侧）",
   "dependencies": {
     "@deepseek-ai/dsh-tools": "0.1.0-rc.6"
   }

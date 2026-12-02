@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""引用检查器（reference checker）—— 校验 Yuki 记忆体系的内部引用是否断链
+"""引用检查器（reference checker）—— 校验 Name 记忆体系的内部引用是否断链
 
 为什么要它：
     2026-09-14 模块化改造时，把记忆文件搬进 modules/ 后引用散在十几处，
@@ -24,11 +24,11 @@ import re
 import sys
 import json
 
-# 记忆根与工作区：优先读环境变量，未设置时用占位值（部署时替换或导出 DSH_YUKI_*）
-MEMORY = os.environ.get("DSH_YUKI_MEMORY_ROOT", r"<memory-root>")
-WORKSPACE = os.environ.get("DSH_YUKI_PROJECT_ROOT", r"<workspace>")
+# 记忆根与工作区：优先读环境变量，未设置时用占位值（部署时替换或导出 DSH_NAME_*）
+MEMORY = os.environ.get("DSH_NAME_MEMORY_ROOT", r"<memory-root>")
+WORKSPACE = os.environ.get("DSH_NAME_PROJECT_ROOT", r"<workspace>")
 
-WS_SKIP_DIRS = {"node_modules", "QQ聊天记录", "QQChatExporter", "backup_path", "Yuki-public",
+WS_SKIP_DIRS = {"node_modules", "QQ聊天记录", "QQChatExporter", "backup_path", "Name-public",
                 ".git", "context", "diary", "static", "_next"}
 SKIP_PATH_PARTS = ("\\context\\", "\\diary\\", "_backup", "_archive-modules")
 

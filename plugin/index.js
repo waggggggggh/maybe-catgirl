@@ -1,5 +1,5 @@
 /**
- * yuki-bootstrap — 共享记忆桥接插件（DeepSeek Harness 侧）
+ * name-bootstrap — 共享记忆桥接插件（DeepSeek Harness 侧）
  *
  * 与 Claude Code 共享同一套记忆体系（唯一真源）。
  * 记忆根路径通过配置或环境变量注入（见 README 部署示例），
@@ -8,9 +8,9 @@
  * 功能：
  *   B. 会话结束自动存档对话到共享 memory\context\（格式与 CC 的 save_session.py 一致）
  *   C. Write/Edit 类工具调用后自动追加 memory\file_change_log.md（与 CC 的 log_file_change.py 同格式）
- *   T1. yuki_memory_write / yuki_memory_append：向共享 memory 写文件（日记/画像/规则）
- *   T2. yuki_startup_info：运行共享 check_startup.py，输出 TIME/WEATHER/WEEK_SCHEDULE
- *   T3. yuki_look_screen：由同目录 screen_ocr_tool.js 注册（与 CC 共用 screen_ocr.py）
+ *   T1. name_memory_write / name_memory_append：向共享 memory 写文件（日记/画像/规则）
+ *   T2. name_startup_info：运行共享 check_startup.py，输出 TIME/WEATHER/WEEK_SCHEDULE
+ *   T3. name_look_screen：由同目录 screen_ocr_tool.js 注册（与 CC 共用 screen_ocr.py）
  *   D. 启动自检：校验 memoryRoot 与关键文件存在
  *
  * 设计说明：dsh 的 workspace-write 沙箱围栏只约束【模型工具调用】，不约束
@@ -25,11 +25,11 @@ import path from 'node:path'
 
 const execFileAsync = promisify(execFile)
 
-export const name = 'yuki-bootstrap'
+export const name = 'name-bootstrap'
 export const inject = ['tools']
 
 // 占位默认值：部署时必须通过 config.memoryRoot / config.projectRoot
-// 或环境变量 DSH_YUKI_MEMORY_ROOT 注入真实路径（见 README）
+// 或环境变量 DSH_NAME_MEMORY_ROOT 注入真实路径（见 README）
 const DEFAULT_MEMORY_ROOT = '/path/to/memory-root'
 const DEFAULT_PROJECT_ROOT = '/path/to/project-root'
 const LOG_FILE = 'file_change_log.md'
@@ -138,19 +138,19 @@ function archiveSession(memoryRoot, session) {
 // ---------- 插件主体 ----------
 
 export function apply(ctx, config = {}) {
-  const memoryRoot = path.resolve(config.memoryRoot ?? process.env.DSH_YUKI_MEMORY_ROOT ?? DEFAULT_MEMORY_ROOT)
+  const memoryRoot = path.resolve(config.memoryRoot ?? process.env.DSH_NAME_MEMORY_ROOT ?? DEFAULT_MEMORY_ROOT)
   const projectRoot = path.resolve(config.projectRoot ?? DEFAULT_PROJECT_ROOT)
   const archiveCfg = { enabled: true, debounceMs: 10000, ...(config.archive ?? {}) }
   const fileLogCfg = { enabled: true, ...(config.fileLog ?? {}) }
 
   // D. 启动自检
-  const persona = path.join(memoryRoot, 'persona', 'catgirl_persona.md')
+  const persona = path.join(memoryRoot, 'persona', 'persona.md')
   if (!fs.existsSync(memoryRoot)) {
-    ctx.logger.warn(`yuki-bootstrap: memoryRoot 不存在: ${memoryRoot}`)
+    ctx.logger.warn(`name-bootstrap: memoryRoot 不存在: ${memoryRoot}`)
   } else if (!fs.existsSync(persona)) {
-    ctx.logger.warn(`yuki-bootstrap: 人设文件缺失: ${persona}`)
+    ctx.logger.warn(`name-bootstrap: 人设文件缺失: ${persona}`)
   } else {
-    ctx.logger.info(`yuki-bootstrap: 共享记忆已挂载 ${memoryRoot}`)
+    ctx.logger.info(`name-bootstrap: 共享记忆已挂载 ${memoryRoot}`)
   }
 
   // B. 会话存档：turn/end 防抖 + disposed 立即
@@ -165,7 +165,7 @@ export function apply(ctx, config = {}) {
       try {
         archiveSession(memoryRoot, session)
       } catch (err) {
-        ctx.logger.warn(`yuki-bootstrap: 会话存档失败 ${id}: ${String(err && err.message)}`)
+        ctx.logger.warn(`name-bootstrap: 会话存档失败 ${id}: ${String(err && err.message)}`)
       }
     }, archiveCfg.debounceMs))
   }
@@ -180,7 +180,7 @@ export function apply(ctx, config = {}) {
     try {
       archiveSession(memoryRoot, session)
     } catch (err) {
-      ctx.logger.warn(`yuki-bootstrap: 会话存档失败 ${id}: ${String(err && err.message)}`)
+      ctx.logger.warn(`name-bootstrap: 会话存档失败 ${id}: ${String(err && err.message)}`)
     }
   }
 
@@ -201,7 +201,7 @@ export function apply(ctx, config = {}) {
     try {
       appendFileLog(memoryRoot, projectRoot, toolName === 'write' ? '创建/覆写' : '编辑', filePath)
     } catch (err) {
-      ctx.logger.warn(`yuki-bootstrap: 文件日志写入失败: ${String(err && err.message)}`)
+      ctx.logger.warn(`name-bootstrap: 文件日志写入失败: ${String(err && err.message)}`)
     }
   })
 
@@ -209,8 +209,8 @@ export function apply(ctx, config = {}) {
 
   // T1a. 记忆写工具（创建/覆写）
   ctx.tools.register(defineTool({
-    name: 'yuki_memory_write',
-    description: '向共享记忆目录（Yuki 记忆体系）创建或覆写 UTF-8 文本文件。path 为相对记忆根的路径（如 diary/2026-08-15.txt）。仅用于记忆体系文件（日记/画像/规则/参考）——普通工作区文件请用 write 工具。',
+    name: 'name_memory_write',
+    description: '向共享记忆目录（Name 记忆体系）创建或覆写 UTF-8 文本文件。path 为相对记忆根的路径（如 diary/2026-08-15.txt）。仅用于记忆体系文件（日记/画像/规则/参考）——普通工作区文件请用 write 工具。',
     parameters: {
       path: {
         type: 'string',
@@ -236,7 +236,7 @@ export function apply(ctx, config = {}) {
     async execute(args) {
       const target = path.resolve(memoryRoot, args.path)
       if (!within(memoryRoot, target)) {
-        throw new Error(`yuki_memory_write: 路径越界（仅允许记忆根内）: ${args.path}`)
+        throw new Error(`name_memory_write: 路径越界（仅允许记忆根内）: ${args.path}`)
       }
       fs.mkdirSync(path.dirname(target), { recursive: true })
       fs.writeFileSync(target, args.content, 'utf-8')
@@ -247,7 +247,7 @@ export function apply(ctx, config = {}) {
 
   // T1b. 记忆追加工具（同日日记追加等）
   ctx.tools.register(defineTool({
-    name: 'yuki_memory_append',
+    name: 'name_memory_append',
     description: '向共享记忆目录中的文件追加内容（如同日日记追加段落）。path 为相对记忆根的路径。',
     parameters: {
       path: {
@@ -274,7 +274,7 @@ export function apply(ctx, config = {}) {
     async execute(args) {
       const target = path.resolve(memoryRoot, args.path)
       if (!within(memoryRoot, target)) {
-        throw new Error(`yuki_memory_append: 路径越界（仅允许记忆根内）: ${args.path}`)
+        throw new Error(`name_memory_append: 路径越界（仅允许记忆根内）: ${args.path}`)
       }
       fs.mkdirSync(path.dirname(target), { recursive: true })
       fs.appendFileSync(target, args.content, 'utf-8')
@@ -285,7 +285,7 @@ export function apply(ctx, config = {}) {
 
   // T2. 启动信息工具（运行共享 check_startup.py，与 CC 侧输出一致）
   ctx.tools.register(defineTool({
-    name: 'yuki_startup_info',
+    name: 'name_startup_info',
     description: '获取当前时间、上海天气与未来7天日期对照（运行共享 check_startup.py，与 Claude Code 侧输出一致）。用于对话开始的早安清单流程或用户询问时间时。',
     parameters: {},
     output: {

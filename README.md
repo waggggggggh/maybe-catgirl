@@ -1,10 +1,12 @@
-# Yuki · AI 助手共享记忆体系
+# Name · AI 助手共享记忆体系
+
+> ⚠️ **这是模板仓库**：文中所有 `Name` / `name` / `NAME` 都是**占位符**，原本是作者自己助手的名字。用之前请按文末「占位符替换」一节改成你的助手名。
 
 > 给 AI 助手（Claude Code / DeepSeek Harness 等）建立一套**可持久化、可回滚、可迭代**的长期记忆与人格体系，让助手跨会话"记得你"。
 
 ## 这个项目是什么
 
-Yuki 是一套经过真实使用打磨的 **AI 助手记忆体系脚手架**：把助手的长期记忆组织成结构化的文件系统（日记 / 画像 / 索引 / 规则），并通过规则机制实现：
+Name 是一套经过真实使用打磨的 **AI 助手记忆体系脚手架**：把助手的长期记忆组织成结构化的文件系统（日记 / 画像 / 索引 / 规则），并通过规则机制实现：
 
 - **跨会话记忆**：每次对话启动时自动加载最近日记与用户画像，建立上下文连续性
 - **会话边界管理**：问候语 = 新对话（执行完整启动流程），收尾指令 = 对话结束（执行完整收尾流程）
@@ -16,7 +18,7 @@ Yuki 是一套经过真实使用打磨的 **AI 助手记忆体系脚手架**：�
 ## 目录结构
 
 ```
-Yuki/
+Name/
 ├── docs/          # 设计文档与开发日志（公开版）
 ├── rules/         # 规则模板（脱敏版，可直接参考改造）
 ├── scripts/       # 实用脚本：启动信息 / 屏幕 OCR
@@ -51,6 +53,36 @@ Yuki/
 - **零依赖脚本**：启动信息（wttr.in 天气 API）、屏幕 OCR（Windows 内置 WinRT）
 - **确定性测试**：逻辑层与渲染层分离，60 项用例可在 Node 无头运行
 - **沙箱安全模型**：模型工具调用受限，插件进程为可信代码走白名单通道
+
+## 占位符替换
+
+把 `Name` 换成你的助手名。**不要直接全局替换小写 `name`**——`package.json` 的 `name` 字段、示例里 HTML 的 `name` 属性都会被打中。分三类改：
+
+**一、文档里的人名**（`README.md`、`docs/*.md`、`rules/*.md`）
+
+直接替换 `Name` 即可。
+
+**二、代码标识符**（必须一起改，否则插件注册和工具调用会对不上）
+
+| 现在 | 换成 |
+|---|---|
+| `name-bootstrap` | `<你的名>-bootstrap`（插件名；`plugin/package.json` 的 `name` 同步） |
+| `name_memory_write` / `name_memory_append` / `name_memory_edit` | `<你的名>_memory_*` |
+| `name_startup_info` / `name_look_screen` | `<你的名>_startup_info` / `<你的名>_look_screen` |
+| `DSH_NAME_MEMORY_ROOT` / `DSH_NAME_PROJECT_ROOT` / `DSH_NAME_PERSONA` | `DSH_<你的名>_*` |
+
+**三、必须自己填的路径**
+
+- `plugin/index.js` 顶部的 `DEFAULT_MEMORY_ROOT`、`DEFAULT_PROJECT_ROOT`（默认值是 `/path/to/...` 占位）
+- `rules/` 各文件里的 `<memory-root>` 占位
+
+改完至少跑一遍语法自检：
+
+```bash
+node --check plugin/index.js
+node --check plugin/screen_ocr_tool.js
+python -m py_compile scripts/check_references.py scripts/check_startup.py
+```
 
 ## 许可
 

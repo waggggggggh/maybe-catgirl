@@ -1,7 +1,7 @@
-"""全屏截图 + Windows OCR（Yuki 共享脚本：Claude Code 与 dsh 共用）。
+"""全屏截图 + Windows OCR（Name 共享脚本：Claude Code 与 dsh 共用）。
 
 来源：command_look_screen.md 的内联命令，2026-08-15 落成独立脚本。
-dsh 侧由 yuki_look_screen 工具 exec 本脚本；CC 侧可直接 python 本脚本。
+dsh 侧由 name_look_screen 工具 exec 本脚本；CC 侧可直接 python 本脚本。
 依赖：Pillow + winrt-Windows.Media.Ocr 等 winrt 包。
 """
 

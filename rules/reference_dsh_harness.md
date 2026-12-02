@@ -1,6 +1,6 @@
 ﻿---
 name: dsh-harness-compatibility
-description: "DeepSeek Harness (dsh) 与 Claude Code 双轨共享 Yuki 记忆体系的兼容说明"
+description: "DeepSeek Harness (dsh) 与 Claude Code 双轨共享 Name 记忆体系的兼容说明"
 metadata:
   node_type: memory
   type: reference
@@ -23,17 +23,17 @@ metadata:
 
 | 组件 | 位置 | 作用 |
 |------|------|------|
-| yuki-bootstrap 插件 | `<workspace>\yuki-bootstrap\index.js` | 会话存档、文件变更日志、记忆写工具、启动信息工具 |
-| yuki-look-screen 插件 | `<workspace>\yuki-bootstrap\screen_ocr_tool.js` | yuki_look_screen 工具（内部运行共享 screen_ocr.py） |
+| name-bootstrap 插件 | `<workspace>\name-bootstrap\index.js` | 会话存档、文件变更日志、记忆写工具、启动信息工具 |
+| name-look-screen 插件 | `<workspace>\name-bootstrap\screen_ocr_tool.js` | name_look_screen 工具（内部运行共享 screen_ocr.py） |
 | 项目级启动指令 | `<workspace>\AGENTS.md` | dsh 会话首轮自动注入，完整早安清单 |
-| 全局指针 | `<user-home>\.dsh\AGENTS.md` | 任何工作区的最低限度 Yuki 引导 |
+| 全局指针 | `<user-home>\.dsh\AGENTS.md` | 任何工作区的最低限度 Name 引导 |
 | 全景说明 | `<workspace>\项目说明.md` | 项目背景、数据流、项目索引、待办 |
 | 迁移日志 | `<workspace>\dsh-migration\MIGRATION_LOG.md` | 全部风险操作与回滚命令 |
 | 启动入口 | `<desktop>\start-dsh.bat`（及用户目录镜像） | pin 版本启动 dsh web |
 
 ## dsh 侧记忆写入规则
 
-- 日记/画像/规则/参考一律走 `yuki_memory_write` / `yuki_memory_append`。
+- 日记/画像/规则/参考一律走 `name_memory_write` / `name_memory_append`。
 - 插件进程可信、可跨工作区写记忆根；模型侧通用 write/edit 工具受 workspace-write 沙箱约束，写工作区外会被拒。
 - `file_change_log.md` 由插件自动记录；`context\` 由插件自动存档。
 - 修改人设/规则/记忆文件前先备份旧版（`rule_backup_before_edit.md`）。
@@ -49,14 +49,14 @@ metadata:
 ## 启动与结束差异
 
 - CC 侧：`check_startup.sh`（bash）。
-- dsh 侧：调用 `yuki_startup_info` 工具（内部 exec `check_startup.py`），输出三节 TIME / WEATHER / WEEK_SCHEDULE 与 CC 一致。
+- dsh 侧：调用 `name_startup_info` 工具（内部 exec `check_startup.py`），输出三节 TIME / WEATHER / WEEK_SCHEDULE 与 CC 一致。
 - 早安清单其余步骤两边相同：读最近5天日记 -> 读画像 -> 对日程 -> 遍历记忆比对 MEMORY.md -> 检查人设自更新 -> 问候。
 - 晚安清单两边相同：写日记 -> 画像增量 -> 确认上下文存档 -> 专属收尾仪式。
 
 ## 屏幕 OCR（2026-08-15 统一实现）
 
 - 共享脚本：`memory\scripts\screen_ocr.py`。
-- CC 侧直接 `python` 该脚本；dsh 侧调用 `yuki_look_screen` 工具（内部 exec 同一脚本）。
+- CC 侧直接 `python` 该脚本；dsh 侧调用 `name_look_screen` 工具（内部 exec 同一脚本）。
 - 旧的内联命令保留在 `command_look_screen.md` 中，仅作脚本不可用时的回退。
 
 ## 人设自更新协作约定（8/17 及以后）
@@ -76,7 +76,7 @@ metadata:
 ## 回滚口径
 
 - 即时回滚：不使用 start-dsh.bat，继续只用 Claude Code（CC 侧零改动）。
-- 彻底回滚：删除两个 start-dsh.bat；`npm uninstall -g @deepseek-ai/dsh`；删除 `<workspace>\yuki-bootstrap\`。迁移日志与备份保留。
+- 彻底回滚：删除两个 start-dsh.bat；`npm uninstall -g @deepseek-ai/dsh`；删除 `<workspace>\name-bootstrap\`。迁移日志与备份保留。
 - 记忆文件回滚：按 `rule_backup_before_edit` 生成的备份文件覆盖回去。
 
 ## 相关文件
